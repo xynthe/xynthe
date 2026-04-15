@@ -1,0 +1,39 @@
+[package]
+name = "xynthe"
+version = "0.1.0"
+edition = "2021"
+authors = ["Xynthe Contributors <hello@dust.llc>"]
+description = "A unified orchestration framework for autonomous intelligence with temporal continuity"
+documentation = "https://docs.rs/xynthe"
+homepage = "https://xynthe.dust.llc"
+repository = "https://github.com/xynthe/xynthe"
+readme = "README.md"
+keywords = ["ai", "orchestration", "autonomous", "agents", "cognitive"]
+categories = ["asynchronous", "concurrency", "science"]
+license-file = "LICENSE"
+rust-version = "1.70"
+
+[dependencies]
+uuid = { version = "1.8", features = ["v4", "serde", "js"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = "1.0"
+anyhow = "1.0"
+async-trait = "0.1"
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+tokio-test = "0.4"
+criterion = "0.5"
+
+[features]
+default = ["full"]
+full = []
+wasm = ["uuid/js"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
