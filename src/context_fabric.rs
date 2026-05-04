@@ -422,6 +422,104 @@ impl Default for ContextFabric {
     }
 }
 
+/// Specification for trend analysis
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TrendSpec {
+    pub metric: String,
+    pub window_start: Timestamp,
+    pub window_end: Timestamp,
+    pub projection_horizon: Timestamp,
+}
+
+impl TrendSpec {
+    pub fn new(metric: impl Into<String>, window: TimeWindow, horizon: Timestamp) -> Self {
+        Self {
+            metric: metric.into(),
+            window_start: window.start,
+            window_end: window.end,
+            projection_horizon: horizon,
+        }
+    }
+}
+
+/// Result of projection operation
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProjectionResult {
+    pub projected_value: f64,
+    pub confidence: f64,
+    pub methodology: String,
+    pub data_points: usize,
+}
+
+impl ProjectionResult {
+    pub fn new(projected_value: f64, confidence: f64) -> Self {
+        Self {
+            projected_value,
+            confidence: confidence.clamp(0.0, 1.0),
+            methodology: "linear_extrapolation".to_string(),
+            data_points: 0,
+        }
+    }
+
+    pub fn with_data_points(mut self, count: usize) -> Self {
+        self.data_points = count;
+        self
+    }
+}
+
+/// Semantic delta between two context states
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SemanticDelta {
+    pub added_concepts: Vec<String>,
+    pub removed_concepts: Vec<String>,
+    pub modified_concepts: Vec<String>,
+    pub similarity_score: f64,
+}
+
+impl SemanticDelta {
+    pub fn new() -> Self {
+        Self {
+            added_concepts: Vec::new(),
+            removed_concepts: Vec::new(),
+            modified_concepts: Vec::new(),
+            similarity_score: 1.0,
+        }
+    }
+
+    pub fn compute(from_events: &[ContextEvent], to_events: &[ContextEvent]) -> Self {
+        // Simplified: in real impl would do semantic analysis
+        let from_content: std::collections::HashSet<_> = from_events.iter()
+            .filter_map(|e| e.content.as_text().map(|s| s.to_string()))
+            .collect();
+        let to_content: std::collections::HashSet<_> = to_events.iter()
+            .filter_map(|e| e.content.as_text().map(|s| s.to_string()))
+            .collect();
+
+        let added: Vec<_> = to_content.difference(&from_content).cloned().collect();
+        let removed: Vec<_> = from_content.difference(&to_content).cloned().collect();
+
+        let overlap = from_content.intersection(&to_content).count();
+        let score = if from_content.is_empty() && to_content.is_empty() {
+            1.0
+        } else {
+            overlap as f64 / (from_content.len().max(to_content.len())).max(1) as f64
+        };
+
+        Self {
+            added_concepts: added,
+            removed_concepts: removed,
+            modified_concepts: Vec::new(),
+            similarity_score: score,
+        }
+    }
+}
+
+impl Default for SemanticDelta {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -442,7 +540,7 @@ mod tests {
 
         fabric.store(event, ContextLayer::Working).await.unwrap();
 
-        let query = ContextQuery::recall("test", TimeWindow::from_now(chrono::Duration::minutes(5)));
+        let query = ContextQuery::new("test", TimeWindow::from_now(chrono::Duration::minutes(5)), ContextLayer::Working, AccessPattern::Recall);
         let result = fabric.query(query).await.unwrap();
 
         assert_eq!(result.len(), 1);

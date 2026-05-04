@@ -59,6 +59,10 @@ pub mod capability_binding;
 pub mod context_fabric;
 pub mod execution;
 pub mod trace;
+pub mod giam;
+pub mod linear_token;
+pub mod constraint;
+pub mod alignment;
 
 /// Re-export commonly used types for convenience
 pub use error::{Error, Result};
@@ -67,10 +71,14 @@ pub use context_fabric::ContextFabric;
 
 /// Re-export commonly used types and traits
 pub mod prelude {
+    pub use crate::alignment::{AlignmentState, AlignmentScore, AlignmentMetric, ValueReflectionLoop};
     pub use crate::capability_binding::{Capability, CapabilityRegistry, CapabilityContract, CapabilityTrace};
-    pub use crate::context_fabric::ContextFabric;
+    pub use crate::context_fabric::{ContextFabric, SemanticDelta, TrendSpec, ProjectionResult};
     pub use crate::error::{Error, Result};
     pub use crate::execution::ExecutionEngine;
+    pub use crate::giam::{AutonomyBoundary, GiamLevel, GiamRouter, Intent, RoutingDecision};
+    pub use crate::linear_token::{LinearUseToken, LinearTokenPool, ResourceLimit};
+    pub use crate::constraint::{ConstraintToken, ConstraintValidator, ConstraintViolation, ConstraintType, ConstraintSeverity};
     pub use crate::thought_stream::{ThoughtEvent, ThoughtEventType, ThoughtStream};
     pub use crate::types::{ProvenanceChain, StructuredContent, Timestamp};
 }
